@@ -1,0 +1,36 @@
+# Profil pro Databricks joby s dbt-hodor (test dev a prod, viz multienv-test.md).
+# Job ho najde přes pole "Profiles directory" = job_profiles.
+#
+# Doplňte jen <workspace-host> a <http-path>: SQL Warehouses -> váš warehouse -> Connection details.
+# Token nevyplňujte: Databricks ho při běhu dbt tasku vloží sám do DBT_ACCESS_TOKEN
+# (identita z pole "Run as").
+#
+# Nastavení dbt-hodor je přímo v profilu, takže příkaz jobu je jen `dbt build --target prod`
+# nebo `dbt build --target dev`, bez --vars. defer_to_target čte až dbt-hodor 0.4.0 a novější.
+nordcart:
+  target: prod
+  outputs:
+    prod:
+      type: databricks
+      host: https://dbc-4a0bdb8c-5d75.cloud.databricks.com              # např. dbc-1234abcd-5678.cloud.databricks.com (bez https://)
+      http_path: /sql/1.0/warehouses/e2779377bde3df77              # např. /sql/1.0/warehouses/1234567890abcdef
+      token: "{{ env_var('DBT_ACCESS_TOKEN') }}"
+      catalog: workspace
+      schema: demo_hodor_prod
+      threads: 8
+      hodor_mode: "on"
+      hodor_schema: demo_hodor_state
+      hodor_table: hodor_state_multienv   # nová tabulka; záznamy z testů s 0.3.1 zůstanou v hodor_state
+
+    dev:
+      type: databricks
+      host: https://dbc-4a0bdb8c-5d75.cloud.databricks.com
+      http_path: /sql/1.0/warehouses/e2779377bde3df77
+      token: "{{ env_var('DBT_ACCESS_TOKEN') }}"
+      catalog: workspace
+      schema: demo_hodor_dev
+      threads: 8
+      hodor_mode: "on"
+      hodor_schema: demo_hodor_state      # stejná tabulka jako prod: dev musí vidět záznamy produkce
+      hodor_table: hodor_state_multienv
+      defer_to_target: prod               # odkud klonovat, kam odkládat (defer) a s čím porovnat state:modified
